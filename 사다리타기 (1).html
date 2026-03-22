@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사다리 타기 🎯</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════
+   RESET & BASE
+══════════════════════════════════════ */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0d0e1a;}
+body{font-family:'Noto Sans KR',sans-serif;color:#fff;user-select:none;}
+
+/* ══════════════════════════════════════
+   SCREENS
+══════════════════════════════════════ */
+.screen{
+  position:fixed;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  transition:opacity .4s,transform .4s;
+}
+.screen.hidden{opacity:0;pointer-events:none;transform:scale(.97);}
+
+/* ══════════════════════════════════════
+   SETUP SCREEN
+══════════════════════════════════════ */
+#setup{background:linear-gradient(135deg,#0d0e1a 0%,#131525 100%);overflow-y:auto;}
+.setup-inner{width:100%;max-width:640px;padding:32px 24px 48px;}
+.logo{
+  text-align:center;margin-bottom:32px;
+}
+.logo-title{
+  font-size:32px;font-weight:900;letter-spacing:-.5px;
+  background:linear-gradient(135deg,#38bdf8,#818cf8,#c084fc);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.logo-sub{font-size:13px;color:rgba(255,255,255,.3);margin-top:6px;letter-spacing:.08em;}
+
+.section{margin-bottom:28px;}
+.sec-title{
+  font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;
+  color:rgba(255,255,255,.35);margin-bottom:12px;
+}
+
+/* Player cards */
+.player-grid{display:flex;flex-direction:column;gap:8px;}
+.player-row{
+  display:flex;align-items:center;gap:8px;
+}
+.player-num{
+  width:28px;height:28px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;flex-shrink:0;
+  background:rgba(255,255,255,.07);color:rgba(255,255,255,.4);
+}
+.player-inp{
+  flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+  border-radius:10px;padding:9px 14px;color:#fff;font-size:15px;
+  font-family:'Noto Sans KR',sans-serif;outline:none;transition:border-color .15s,background .15s;
+}
+.player-inp:focus{border-color:rgba(120,180,255,.5);background:rgba(255,255,255,.09);}
+.player-inp::placeholder{color:rgba(255,255,255,.2);}
+.del-btn{
+  width:28px;height:28px;border-radius:8px;border:none;
+  background:rgba(255,80,80,.12);color:rgba(255,120,120,.7);
+  cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:background .15s;
+}
+.del-btn:hover{background:rgba(255,80,80,.25);}
+.add-btn{
+  width:100%;padding:9px;border-radius:10px;
+  border:1px dashed rgba(255,255,255,.14);background:transparent;
+  color:rgba(255,255,255,.28);font-size:13px;cursor:pointer;
+  transition:all .15s;font-family:'Noto Sans KR',sans-serif;
+}
+.add-btn:hover{border-color:rgba(255,255,255,.3);color:rgba(255,255,255,.5);}
+
+/* Result tags */
+.result-grid{display:flex;flex-direction:column;gap:8px;}
+.result-row{display:flex;align-items:center;gap:8px;}
+.result-badge{
+  width:28px;height:28px;border-radius:7px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:13px;
+}
+.result-inp{
+  flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+  border-radius:10px;padding:9px 14px;color:#fff;font-size:15px;
+  font-family:'Noto Sans KR',sans-serif;outline:none;transition:border-color .15s;
+}
+.result-inp:focus{border-color:rgba(255,200,80,.4);}
+.result-inp::placeholder{color:rgba(255,255,255,.2);}
+
+/* Options row */
+.options-row{display:flex;gap:10px;flex-wrap:wrap;}
+.opt-card{
+  flex:1;min-width:140px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);
+  border-radius:12px;padding:12px 14px;cursor:pointer;transition:all .18s;
+}
+.opt-card.selected{background:rgba(120,180,255,.12);border-color:rgba(120,180,255,.35);}
+.opt-card-title{font-size:13px;font-weight:600;color:rgba(255,255,255,.8);}
+.opt-card-desc{font-size:11px;color:rgba(255,255,255,.3);margin-top:3px;}
+
+/* Start button */
+.start-btn{
+  width:100%;padding:16px;border-radius:14px;border:none;
+  font-size:17px;font-weight:700;letter-spacing:.04em;
+  background:linear-gradient(135deg,#38bdf8,#818cf8);
+  color:#fff;cursor:pointer;transition:opacity .18s,transform .12s;
+  font-family:'Noto Sans KR',sans-serif;
+  box-shadow:0 8px 32px rgba(56,189,248,.25);
+}
+.start-btn:hover{opacity:.9;transform:translateY(-1px);}
+.start-btn:active{transform:translateY(0);}
+
+/* ══════════════════════════════════════
+   GAME SCREEN
+══════════════════════════════════════ */
+#game{background:#0a0b15;flex-direction:column;}
+#game-canvas{display:block;max-width:100%;max-height:100%;}
+
+/* HUD */
+#game-hud{
+  position:fixed;top:0;left:0;right:0;z-index:20;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 20px;
+  background:linear-gradient(to bottom,rgba(10,11,21,.9)0%,transparent 100%);
+}
+#room-title{font-size:16px;font-weight:700;color:rgba(255,255,255,.85);}
+.hud-btns{display:flex;gap:8px;}
+.hud-btn{
+  padding:6px 14px;border-radius:20px;border:none;
+  font-size:12px;font-weight:600;cursor:pointer;
+  font-family:'Noto Sans KR',sans-serif;transition:all .15s;
+}
+.hud-btn-ghost{background:rgba(255,255,255,.07);color:rgba(255,255,255,.6);}
+.hud-btn-ghost:hover{background:rgba(255,255,255,.13);}
+.hud-btn-primary{background:linear-gradient(135deg,#38bdf8,#818cf8);color:#fff;}
+.hud-btn-primary:hover{opacity:.88;}
+
+/* ══════════════════════════════════════
+   RESULT OVERLAY
+══════════════════════════════════════ */
+#result-overlay{
+  position:fixed;inset:0;z-index:50;
+  background:rgba(10,11,21,.92);backdrop-filter:blur(12px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:0;opacity:0;pointer-events:none;transition:opacity .4s;
+}
+#result-overlay.show{opacity:1;pointer-events:all;}
+.result-cards{
+  display:flex;flex-wrap:wrap;gap:12px;justify-content:center;
+  max-width:700px;padding:0 20px;
+}
+.result-card{
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+  border-radius:16px;padding:16px 22px;text-align:center;
+  transform:translateY(20px) scale(.95);opacity:0;
+  transition:all .4s cubic-bezier(.22,1,.36,1);min-width:130px;
+}
+.result-card.win{
+  background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.35);
+  box-shadow:0 0 32px rgba(251,191,36,.18);
+}
+.result-card.lose{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.07);}
+.result-card.visible{transform:translateY(0) scale(1);opacity:1;}
+.rc-name{font-size:18px;font-weight:700;margin-bottom:6px;}
+.rc-arrow{font-size:18px;opacity:.35;margin-bottom:4px;}
+.rc-result{font-size:14px;font-weight:500;}
+.rc-win-badge{
+  display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;
+  background:rgba(251,191,36,.25);color:rgba(251,191,36,.95);
+  margin-top:5px;font-weight:600;
+}
+.result-footer{
+  display:flex;gap:10px;margin-top:28px;
+}
+.rf-btn{
+  padding:11px 28px;border-radius:24px;border:none;
+  font-size:14px;font-weight:600;cursor:pointer;
+  font-family:'Noto Sans KR',sans-serif;transition:all .15s;
+}
+
+/* Canvas shake animation */
+@keyframes shk{
+  0%,100%{transform:translate(0,0);}
+  20%{transform:translate(-3px,2px);}
+  40%{transform:translate(3px,-2px);}
+  60%{transform:translate(-2px,3px);}
+  80%{transform:translate(2px,-1px);}
+}
+.shake{animation:shk .4s ease-out;}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     SETUP SCREEN
+══════════════════════════════════════ -->
+<div class="screen" id="setup">
+<div class="setup-inner">
+
+  <div class="logo">
+    <div class="logo-title">🪜 사다리 타기</div>
+    <div class="logo-sub">긴장감 있는 사다리 게임</div>
+  </div>
+
+  <!-- 참여자 -->
+  <div class="section">
+    <div class="sec-title">👥 참여자 이름</div>
+    <div class="player-grid" id="player-grid"></div>
+    <button class="add-btn" id="add-player-btn" style="margin-top:8px;">+ 참여자 추가</button>
+  </div>
+
+  <!-- 결과 -->
+  <div class="section">
+    <div class="sec-title">🏆 결과 항목</div>
+    <div class="result-grid" id="result-grid"></div>
+    <button class="add-btn" id="add-result-btn" style="margin-top:8px;">+ 결과 추가</button>
+  </div>
+
+  <!-- 진행 방식 -->
+  <div class="section">
+    <div class="sec-title">⚡ 진행 방식</div>
+    <div class="options-row">
+      <div class="opt-card selected" data-mode="seq" onclick="selectMode(this)">
+        <div class="opt-card-title">순차 공개</div>
+        <div class="opt-card-desc">한 명씩 — 긴장감 MAX</div>
+      </div>
+      <div class="opt-card" data-mode="all" onclick="selectMode(this)">
+        <div class="opt-card-title">동시 진행</div>
+        <div class="opt-card-desc">모두 함께 내려감</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 힌트 보임 여부 -->
+  <div class="section">
+    <div class="sec-title">👁 경로 표시</div>
+    <div class="options-row">
+      <div class="opt-card selected" data-hint="show" onclick="selectHint(this)">
+        <div class="opt-card-title">경로 보임</div>
+        <div class="opt-card-desc">사다리 구조 노출</div>
+      </div>
+      <div class="opt-card" data-hint="hide" onclick="selectHint(this)">
+        <div class="opt-card-title">경로 숨김</div>
+        <div class="opt-card-desc">결과만 보임 (더 긴장)</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="start-btn" onclick="buildGame()">사다리 시작하기 🎯</button>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════
+     GAME SCREEN
+══════════════════════════════════════ -->
+<div class="screen hidden" id="game">
+  <div id="game-hud">
+    <div id="room-title">🪜 사다리 타기</div>
+    <div class="hud-btns">
+      <button class="hud-btn hud-btn-ghost" onclick="goSetup()">⚙ 다시 설정</button>
+      <button class="hud-btn hud-btn-primary" id="go-btn" onclick="startAnimation()">▶ 시작</button>
+    </div>
+  </div>
+  <canvas id="game-canvas"></canvas>
+</div>
+
+<!-- ══════════════════════════════════════
+     RESULT OVERLAY
+══════════════════════════════════════ -->
+<div id="result-overlay">
+  <div style="font-size:22px;font-weight:900;margin-bottom:20px;letter-spacing:-.5px;">🎯 결과 발표</div>
+  <div class="result-cards" id="result-cards"></div>
+  <div class="result-footer">
+    <button class="rf-btn" style="background:rgba(255,255,255,.07);color:rgba(255,255,255,.7);" onclick="replayAnim()">↺ 다시보기</button>
+    <button class="rf-btn" style="background:linear-gradient(135deg,#38bdf8,#818cf8);color:#fff;" onclick="goSetup()">＋ 새 게임</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ════════════════════════════════════════
+   STATE
+════════════════════════════════════════ */
+const STATE = {
+  players: ['', ''],
+  results: ['당첨 🎉', '꽝 💀'],
+  mode: 'seq',      // seq | all
+  hint: 'show',     // show | hide
+};
+
+const RESULT_EMOJIS = ['🎉','💀','☕','🍜','🎁','🍺','🔥','⭐','🎲','💸'];
+const PLAYER_COLORS = [
+  '#38bdf8','#818cf8','#34d399','#fbbf24',
+  '#f87171','#c084fc','#2dd4bf','#fb923c','#a3e635','#e879f9'
+];
+
+/* ════════════════════════════════════════
+   SETUP UI
+════════════════════════════════════════ */
+function initSetup() {
+  renderPlayers();
+  renderResults();
+}
+
+function renderPlayers() {
+  const g = document.getElementById('player-grid');
+  g.innerHTML = '';
+  STATE.players.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'player-row';
+    row.innerHTML = `
+      <div class="player-num" style="background:${PLAYER_COLORS[i]}22;color:${PLAYER_COLORS[i]}">${i+1}</div>
+      <input class="player-inp" placeholder="이름 입력 (이모지 가능 😄)" value="${p}"
+        oninput="STATE.players[${i}]=this.value">
+      ${STATE.players.length > 2 ? `<button class="del-btn" onclick="removePlayer(${i})">×</button>` : ''}
+    `;
+    g.appendChild(row);
+  });
+  document.getElementById('add-player-btn').style.display = STATE.players.length >= 10 ? 'none' : '';
+}
+
+function renderResults() {
+  const g = document.getElementById('result-grid');
+  g.innerHTML = '';
+  STATE.results.forEach((r, i) => {
+    const row = document.createElement('div');
+    row.className = 'result-row';
+    row.innerHTML = `
+      <div class="result-badge" style="background:rgba(255,255,255,.06);">${RESULT_EMOJIS[i] || '🎯'}</div>
+      <input class="result-inp" placeholder="결과 내용" value="${r}"
+        oninput="STATE.results[${i}]=this.value">
+      ${STATE.results.length > 1 ? `<button class="del-btn" onclick="removeResult(${i})">×</button>` : ''}
+    `;
+    g.appendChild(row);
+  });
+  document.getElementById('add-result-btn').style.display = STATE.results.length >= STATE.players.length ? 'none' : '';
+}
+
+document.getElementById('add-player-btn').onclick = () => {
+  if (STATE.players.length < 10) { STATE.players.push(''); renderPlayers(); renderResults(); }
+};
+document.getElementById('add-result-btn').onclick = () => {
+  if (STATE.results.length < STATE.players.length) { STATE.results.push(''); renderResults(); }
+};
+function removePlayer(i) { if (STATE.players.length > 2) { STATE.players.splice(i,1); renderPlayers(); renderResults(); } }
+function removeResult(i) { if (STATE.results.length > 1) { STATE.results.splice(i,1); renderResults(); } }
+
+function selectMode(el) {
+  document.querySelectorAll('[data-mode]').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+  STATE.mode = el.dataset.mode;
+}
+function selectHint(el) {
+  document.querySelectorAll('[data-hint]').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+  STATE.hint = el.dataset.hint;
+}
+
+/* ════════════════════════════════════════
+   AUDIO ENGINE
+════════════════════════════════════════ */
+let _ac = null;
+const getAC = () => {
+  if (!_ac) _ac = new (window.AudioContext||window.webkitAudioContext)();
+  if (_ac.state==='suspended') _ac.resume();
+  return _ac;
+};
+
+// Reverb impulse
+let _rev = null;
+function getRev() {
+  if (_rev) return _rev;
+  const a = getAC();
+  _rev = a.createConvolver();
+  const len = a.sampleRate * 1.2;
+  const buf = a.createBuffer(2, len, a.sampleRate);
+  for (let ch=0;ch<2;ch++){
+    const d=buf.getChannelData(ch);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.5);
+  }
+  _rev.buffer=buf;
+  const g=a.createGain(); g.gain.value=.22;
+  _rev.connect(g); g.connect(a.destination);
+  return _rev;
+}
+
+function sndTick() {
+  try {
+    const a = getAC();
+    const o=a.createOscillator(); o.type='sine'; o.frequency.value=1200+(Math.random()*400-200);
+    const g=a.createGain();
+    g.gain.setValueAtTime(.07,a.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.06);
+    o.connect(g); g.connect(a.destination);
+    o.start(); o.stop(a.currentTime+.07);
+  } catch(e){}
+}
+
+function sndTurn() {
+  try {
+    const a=getAC(), now=a.currentTime;
+    [0,.025].forEach((t,i) => {
+      const o=a.createOscillator(); o.type='sine';
+      o.frequency.value=800+i*350;
+      const g=a.createGain();
+      g.gain.setValueAtTime(0,now+t);
+      g.gain.linearRampToValueAtTime(.1,now+t+.01);
+      g.gain.exponentialRampToValueAtTime(.001,now+t+.12);
+      o.connect(g); g.connect(a.destination); g.connect(getRev());
+      o.start(now+t); o.stop(now+t+.15);
+    });
+  } catch(e){}
+}
+
+function sndWin() {
+  try {
+    const a=getAC(), now=a.currentTime;
+    const freqs=[523,659,784,1047];
+    freqs.forEach((f,i) => {
+      const o=a.createOscillator(); o.type='sine'; o.frequency.value=f;
+      const g=a.createGain();
+      g.gain.setValueAtTime(0,now+i*.06);
+      g.gain.linearRampToValueAtTime(.15,now+i*.06+.02);
+      g.gain.exponentialRampToValueAtTime(.001,now+i*.06+.6);
+      o.connect(g); g.connect(a.destination); g.connect(getRev());
+      o.start(now+i*.06); o.stop(now+i*.06+.8);
+    });
+    // shimmer
+    const sh=a.createOscillator(); sh.type='sine'; sh.frequency.value=2093;
+    const sg=a.createGain();
+    sg.gain.setValueAtTime(.06,now+.18);sg.gain.exponentialRampToValueAtTime(.001,now+1.2);
+    sh.connect(sg); sg.connect(a.destination); sg.connect(getRev());
+    sh.start(now+.18); sh.stop(now+1.4);
+  } catch(e){}
+}
+
+function sndLose() {
+  try {
+    const a=getAC(), now=a.currentTime;
+    const o=a.createOscillator(); o.type='sawtooth';
+    o.frequency.setValueAtTime(200,now);
+    o.frequency.exponentialRampToValueAtTime(60,now+.18);
+    const g=a.createGain();
+    g.gain.setValueAtTime(.18,now); g.gain.exponentialRampToValueAtTime(.001,now+.22);
+    o.connect(g); g.connect(a.destination);
+    o.start(); o.stop(now+.25);
+  } catch(e){}
+}
+
+function sndDrone(freq=80) {
+  try {
+    const a=getAC(), now=a.currentTime;
+    const o=a.createOscillator(); o.type='sine'; o.frequency.value=freq;
+    const lfo=a.createOscillator(); lfo.type='sine'; lfo.frequency.value=3.5;
+    const lfoG=a.createGain(); lfoG.gain.value=2;
+    lfo.connect(lfoG); lfoG.connect(o.frequency);
+    const g=a.createGain();
+    g.gain.setValueAtTime(0,now); g.gain.linearRampToValueAtTime(.06,now+.8);
+    g.gain.setValueAtTime(.06,now+1.4); g.gain.linearRampToValueAtTime(0,now+2.4);
+    o.connect(g); g.connect(a.destination);
+    lfo.start(); o.start(); lfo.stop(now+2.5); o.stop(now+2.5);
+    return o;
+  } catch(e){ return null; }
+}
+
+/* ════════════════════════════════════════
+   LADDER GENERATION
+════════════════════════════════════════ */
+function generateLadder(n, rungRows) {
+  // rungs[row][col] = true/false (horizontal rung between col and col+1)
+  const rungs = [];
+  for (let row=0; row<rungRows; row++) {
+    rungs.push(new Array(n-1).fill(false));
+    for (let col=0; col<n-1; col++) {
+      if (rungs[row][col]) continue;
+      if (Math.random() < 0.46) {
+        rungs[row][col] = true;
+        if (col+1 < n-1) col++; // skip next to avoid overlap
+      }
+    }
+  }
+  return rungs;
+}
+
+function tracePath(startCol, rungs, n) {
+  let col = startCol;
+  const path = [{ row: -1, col }]; // row -1 = top
+  for (let row=0; row<rungs.length; row++) {
+    path.push({ row, col, type:'vertical' });
+    // check if we move
+    if (col > 0 && rungs[row][col-1]) {
+      path.push({ row, col: col-1, type:'rung-left' });
+      col = col-1;
+    } else if (col < n-1 && rungs[row][col]) {
+      path.push({ row, col: col+1, type:'rung-right' });
+      col = col+1;
+    }
+  }
+  path.push({ row: rungs.length, col }); // bottom
+  return path;
+}
+
+/* ════════════════════════════════════════
+   CANVAS RENDERER
+════════════════════════════════════════ */
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
+
+// Layout constants
+const L = {
+  topPad: 70,
+  botPad: 60,
+  sidePad: 0,
+  nameH: 44,
+  resH: 44,
+  lineW: 3,
+  rungW: 2.5,
+};
+
+let G = {}; // computed geometry
+let LADDER = { rungs:[], paths:[], assignment:[], n:0, rungRows:0 };
+let ANIM = { running:false, done:false, playerIdx:0, progress:[] };
+let particles = [];
+let ripples = [];
+
+function setupCanvas() {
+  const wrap = document.getElementById('game');
+  const hudH = 54;
+  const W = wrap.clientWidth;
+  const H = wrap.clientHeight;
+  canvas.width = W;
+  canvas.height = H;
+
+  const n = STATE.players.length;
+  const availH = H - hudH - L.topPad - L.botPad - L.nameH*2 - L.resH*2;
+  // colW 최대 제한 — n=2일 때 화면 전체 폭이 되는 문제 수정
+  const maxColW = Math.min(160, (W - 120) / Math.max(n - 1, 1));
+  const ladderTotalW = maxColW * (n - 1);
+  G = {
+    W, H, n, hudH,
+    ladderH: Math.max(availH, 200),
+    colW: maxColW,
+    x0: (W - ladderTotalW) / 2,
+    topY: hudH + L.topPad + L.nameH,
+    botY: 0,
+    rungRows: 0,
+  };
+  G.botY = G.topY + G.ladderH;
+  G.rungRows = Math.floor(G.ladderH / 50);
+  LADDER.rungRows = G.rungRows;
+}
+
+function colX(col) { return G.x0 + col * G.colW; }
+function rowY(row) { // row -1 = top, row = rungRows = bottom
+  if (row < 0) return G.topY;
+  if (row >= G.rungRows) return G.botY;
+  return G.topY + (row + 1) * (G.ladderH / (G.rungRows + 1));
+}
+
+function buildGame() {
+  // Validate
+  const players = STATE.players.map((p,i) => p.trim() || `플레이어 ${i+1}`);
+  const results = [...STATE.results];
+  const n = players.length;
+
+  // Pad/trim results to match player count
+  while (results.length < n) results.push('꽝');
+  results.length = n;
+
+  STATE.players = players;
+  STATE.results = results;
+
+  // Switch screen
+  document.getElementById('setup').classList.add('hidden');
+  document.getElementById('game').classList.remove('hidden');
+  document.getElementById('result-overlay').classList.remove('show');
+
+  setupCanvas();
+
+  // Generate ladder
+  LADDER.n = n;
+  LADDER.rungs = generateLadder(n, G.rungRows);
+
+  // Compute paths and assignment
+  LADDER.paths = [];
+  for (let i=0; i<n; i++) LADDER.paths.push(tracePath(i, LADDER.rungs, n));
+  // bottom col → result index (shuffle results)
+  const bottomCols = LADDER.paths.map(p => p[p.length-1].col);
+  // Shuffle result assignment
+  const shuffled = [...STATE.results];
+  for (let i=shuffled.length-1;i>0;i--) {
+    const j=Math.floor(Math.random()*(i+1));
+    [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
+  }
+  LADDER.assignment = new Array(n).fill(null);
+  // bottomCols[i] = which result slot player i lands on
+  for (let i=0; i<n; i++) LADDER.assignment[bottomCols[i]] = shuffled[bottomCols[i]];
+  // For each player, result = shuffled[bottomCols[i]]
+  LADDER.playerResults = LADDER.paths.map(p => shuffled[p[p.length-1].col]);
+
+  // Reset animation
+  ANIM = { running:false, done:false, playerIdx:0, progress: new Array(n).fill(0), revealed:new Array(n).fill(false) };
+  particles = [];
+  ripples = [];
+
+  document.getElementById('go-btn').style.display = '';
+  document.getElementById('go-btn').textContent = '▶ 시작';
+
+  // Unlock AudioContext
+  try { getAC().resume(); } catch(e){}
+
+  drawFrame();
+}
+
+/* ════════════════════════════════════════
+   DRAW FUNCTIONS
+════════════════════════════════════════ */
+function drawLadderBase(alpha=1) {
+  const { n, rungRows } = LADDER;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  // Vertical lines
+  for (let col=0; col<n; col++) {
+    const x = colX(col);
+    const grad = ctx.createLinearGradient(x, G.topY, x, G.botY);
+    grad.addColorStop(0, PLAYER_COLORS[col]+'88');
+    grad.addColorStop(1, PLAYER_COLORS[col]+'44');
+    ctx.beginPath();
+    ctx.moveTo(x, G.topY); ctx.lineTo(x, G.botY);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = L.lineW;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+
+  // Horizontal rungs
+  for (let row=0; row<rungRows; row++) {
+    for (let col=0; col<n-1; col++) {
+      if (!LADDER.rungs[row][col]) continue;
+      const y = rowY(row);
+      const x1 = colX(col), x2 = colX(col+1);
+      ctx.beginPath();
+      ctx.moveTo(x1, y); ctx.lineTo(x2, y);
+      ctx.strokeStyle = 'rgba(255,255,255,.28)';
+      ctx.lineWidth = L.rungW;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawNames() {
+  const { n } = LADDER;
+  for (let col=0; col<n; col++) {
+    const x = colX(col);
+    const y = G.topY - 16;
+    const name = STATE.players[col];
+    const color = PLAYER_COLORS[col];
+
+    // Capsule background
+    ctx.save();
+    const tw = ctx.measureText(name).width;
+    const pw = Math.max(tw + 22, 54);
+    const ph = 34;
+    ctx.beginPath();
+    ctx.roundRect(x - pw/2, y - ph/2, pw, ph, 10);
+    ctx.fillStyle = color + '22';
+    ctx.fill();
+    ctx.strokeStyle = color + '55';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.font = '700 13px "Noto Sans KR",sans-serif';
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(name, x, y);
+    ctx.restore();
+  }
+}
+
+function drawResults(revealedMask) {
+  const { n } = LADDER;
+  for (let col=0; col<n; col++) {
+    const x = colX(col);
+    const y = G.botY + 22;
+    const result = STATE.results[col];
+    const isWin = isWinResult(result);
+    const revealed = revealedMask ? revealedMask[col] : false;
+
+    ctx.save();
+    const tw = ctx.measureText(result).width;
+    const pw = Math.max(tw + 22, 60);
+    const ph = 34;
+
+    if (!revealed) {
+      ctx.beginPath();
+      ctx.roundRect(x - pw/2, y - ph/2, pw, ph, 10);
+      ctx.fillStyle = 'rgba(255,255,255,.05)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.1)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.font = '700 13px "Noto Sans KR",sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,.18)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('?', x, y);
+    } else {
+      const color = isWin ? '#fbbf24' : '#94a3b8';
+      ctx.beginPath();
+      ctx.roundRect(x - pw/2, y - ph/2, pw, ph, 10);
+      ctx.fillStyle = isWin ? 'rgba(251,191,36,.15)' : 'rgba(255,255,255,.05)';
+      ctx.fill();
+      ctx.strokeStyle = isWin ? 'rgba(251,191,36,.5)' : 'rgba(255,255,255,.12)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.font = `700 13px "Noto Sans KR",sans-serif`;
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(result, x, y);
+
+      if (isWin) {
+        ctx.shadowColor = '#fbbf24';
+        ctx.shadowBlur = 12;
+        ctx.fillText(result, x, y);
+        ctx.shadowBlur = 0;
+      }
+    }
+    ctx.restore();
+  }
+}
+
+function isWinResult(r) {
+  return r.includes('당첨') || r.includes('🎉') || r.includes('⭐') || r.includes('🎁') || r.includes('☕') || r.includes('🍜') || r.includes('🍺');
+}
+
+/* ════════════════════════════════════════
+   PATH POSITION INTERPOLATION
+════════════════════════════════════════ */
+function getPathPos(playerIdx, progress01) {
+  // progress01 ∈ [0,1]: 0 = top, 1 = bottom
+  const path = LADDER.paths[playerIdx];
+  // path = array of {row, col, type}
+  // Map progress to path segments
+  const totalSegs = path.length - 1;
+  const fp = progress01 * totalSegs;
+  const seg = Math.floor(fp);
+  const t = fp - seg;
+
+  if (seg >= totalSegs) {
+    const last = path[path.length-1];
+    return { x: colX(last.col), y: rowY(last.row === G.rungRows ? G.rungRows : last.row) };
+  }
+
+  const a = path[seg], b = path[seg+1];
+  const ax = colX(a.col), ay = rowY(a.row);
+  const bx = colX(b.col), by = rowY(b.row);
+  return { x: ax + (bx-ax)*t, y: ay + (by-ay)*t, seg, t };
+}
+
+function countTurns(playerIdx, progress01) {
+  const path = LADDER.paths[playerIdx];
+  const totalSegs = path.length - 1;
+  const fp = progress01 * totalSegs;
+  const seg = Math.floor(fp);
+  let turns = 0;
+  for (let i=0;i<Math.min(seg,path.length-1);i++) {
+    if (path[i].type === 'rung-left' || path[i].type === 'rung-right') turns++;
+  }
+  return turns;
+}
+
+/* ════════════════════════════════════════
+   DRAW MOVING DOT
+════════════════════════════════════════ */
+function drawDot(col, progress01, highlight) {
+  if (progress01 <= 0) return;
+  const pos = getPathPos(col, progress01);
+  const color = PLAYER_COLORS[col];
+  const r = highlight ? 11 : 8;
+
+  // Glow
+  ctx.save();
+  ctx.shadowColor = color;
+  ctx.shadowBlur = highlight ? 24 : 14;
+  ctx.beginPath();
+  ctx.arc(pos.x, pos.y, r, 0, Math.PI*2);
+  ctx.fillStyle = color;
+  ctx.fill();
+
+  // Inner white
+  ctx.shadowBlur = 0;
+  ctx.beginPath();
+  ctx.arc(pos.x, pos.y, r*.42, 0, Math.PI*2);
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.fill();
+  ctx.restore();
+
+  // Trail
+  ctx.save();
+  ctx.globalAlpha = .25;
+  const trail = 6;
+  for (let t=1;t<=trail;t++) {
+    const tp = Math.max(0, progress01 - t*0.015);
+    if (tp <= 0) break;
+    const tp2 = getPathPos(col, tp);
+    const tr = r * (1 - t/trail) * .7;
+    ctx.beginPath();
+    ctx.arc(tp2.x, tp2.y, Math.max(tr,1), 0, Math.PI*2);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ════════════════════════════════════════
+   PARTICLES
+════════════════════════════════════════ */
+function spawnWinParticles(x, y) {
+  for (let i=0;i<40;i++) {
+    const a = Math.random()*Math.PI*2;
+    const sp = 2 + Math.random()*5;
+    particles.push({
+      x, y,
+      vx: Math.cos(a)*sp, vy: Math.sin(a)*sp - 3,
+      life: 1, decay: .025+Math.random()*.02,
+      r: 3+Math.random()*4,
+      color: ['#fbbf24','#f59e0b','#fde68a','#fff','#38bdf8'][Math.floor(Math.random()*5)],
+      rot: Math.random()*Math.PI*2, rotV: (Math.random()-.5)*.3,
+    });
+  }
+}
+function spawnLoseParticles(x, y) {
+  for (let i=0;i<12;i++) {
+    const a = Math.random()*Math.PI*2;
+    particles.push({
+      x, y, vx: Math.cos(a)*2, vy: Math.sin(a)*2 - 1,
+      life:1, decay:.04, r:2+Math.random()*2,
+      color:'rgba(100,120,150,.8)',
+    });
+  }
+}
+function spawnRipple(x, y, color) {
+  ripples.push({ x, y, r:0, maxR:80, life:1, color });
+}
+
+function tickParticles(dt) {
+  for(let i=particles.length-1;i>=0;i--) {
+    const p=particles[i];
+    p.x+=p.vx; p.y+=p.vy; p.vy+=.18;
+    if(p.rot!==undefined){ p.rot+=p.rotV; }
+    p.life-=p.decay;
+    if(p.life<=0){ particles.splice(i,1); continue; }
+    ctx.save();
+    ctx.globalAlpha=p.life*.85;
+    ctx.fillStyle=p.color;
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+  for(let i=ripples.length-1;i>=0;i--) {
+    const rp=ripples[i];
+    rp.r+=3; rp.life-=.028;
+    if(rp.life<=0){ ripples.splice(i,1); continue; }
+    ctx.save();
+    ctx.globalAlpha=rp.life*.5;
+    ctx.strokeStyle=rp.color;
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.arc(rp.x,rp.y,rp.r,0,Math.PI*2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/* ════════════════════════════════════════
+   ANIMATION ENGINE
+════════════════════════════════════════ */
+let _raf = null;
+let _lastT = 0;
+let _droneT = 0;
+
+function drawFrame() {
+  const { W, H } = G;
+  ctx.clearRect(0,0,W,H);
+
+  // Background
+  const bg = ctx.createRadialGradient(W/2, H*.4, 0, W/2, H*.4, H*.8);
+  bg.addColorStop(0, '#111328');
+  bg.addColorStop(1, '#0a0b15');
+  ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
+
+  // Ladder structure (faded if hint=hide and animation running)
+  const ladderAlpha = (STATE.hint==='hide' && ANIM.running) ? 0.08 : 1;
+  drawLadderBase(ladderAlpha);
+  drawNames();
+
+  // Result slots (revealed for those done)
+  const revMap = new Array(LADDER.n).fill(false);
+  if (ANIM.done) {
+    revMap.fill(true);
+  } else if (STATE.mode==='seq') {
+    for (let i=0; i<ANIM.playerIdx; i++) {
+      const bottomCol = LADDER.paths[i][LADDER.paths[i].length-1].col;
+      revMap[bottomCol] = ANIM.revealed[i];
+    }
+    // current player?
+    if (ANIM.playerIdx < LADDER.n && ANIM.progress[ANIM.playerIdx] >= 1) {
+      const bc = LADDER.paths[ANIM.playerIdx][LADDER.paths[ANIM.playerIdx].length-1].col;
+      revMap[bc] = true;
+    }
+  } else {
+    for (let i=0; i<LADDER.n; i++) {
+      if (ANIM.progress[i] >= 1) {
+        const bc = LADDER.paths[i][LADDER.paths[i].length-1].col;
+        revMap[bc] = true;
+      }
+    }
+  }
+  drawResults(revMap);
+
+  // Dots
+  if (ANIM.running || ANIM.done) {
+    if (STATE.mode === 'seq') {
+      for (let i=0; i<=ANIM.playerIdx && i<LADDER.n; i++) {
+        const prog = ANIM.progress[i];
+        if (prog > 0) drawDot(i, prog, i===ANIM.playerIdx);
+      }
+    } else {
+      for (let i=0; i<LADDER.n; i++) {
+        if (ANIM.progress[i] > 0) drawDot(i, ANIM.progress[i], true);
+      }
+    }
+  }
+
+  // Particles & ripples
+  tickParticles(1);
+}
+
+function startAnimation() {
+  if (ANIM.running) return;
+  ANIM.running = true;
+  ANIM.done = false;
+  ANIM.playerIdx = 0;
+  ANIM.progress = new Array(LADDER.n).fill(0);
+  ANIM.revealed = new Array(LADDER.n).fill(false);
+  particles = []; ripples = [];
+
+  document.getElementById('go-btn').style.display = 'none';
+
+  try { getAC().resume(); } catch(e){}
+  _lastT = performance.now();
+  _droneT = 0;
+  animLoop(_lastT);
+}
+
+const BASE_SPEED = 0.20;  // ✅ 느리게 — 긴장감 확보
+
+function getSpeed(progress) {
+  // 초반 50%: 보통 속도
+  if (progress < 0.50) return BASE_SPEED;
+  // 중간 50~75%: 살짝 느려짐
+  if (progress < 0.75) return BASE_SPEED * (0.9 - (progress-0.5)*0.4);
+  // 마지막 25%: 극도로 느려짐 → 긴장감 MAX
+  const t = (progress - 0.75) / 0.25;
+  return BASE_SPEED * (0.55 - t * 0.42);
+}
+
+function animLoop(ts) {
+  const dt = Math.min((ts - _lastT)/1000, .05);
+  _lastT = ts;
+  _droneT += dt;
+
+  // Drone sound every ~2.5s during animation
+  if (_droneT > 2.5) { _droneT = 0; sndDrone(60+Math.random()*40); }
+
+  const n = LADDER.n;
+  let allDone = true;
+
+  if (STATE.mode === 'seq') {
+    const i = ANIM.playerIdx;
+    if (i < n) {
+      const prev = ANIM.progress[i];
+      ANIM.progress[i] = Math.min(prev + getSpeed(prev)*dt, 1.0);
+
+      // Sound: tick on vertical movement, turn on direction change
+      const prevSeg = Math.floor(prev * (LADDER.paths[i].length-1));
+      const curSeg  = Math.floor(ANIM.progress[i] * (LADDER.paths[i].length-1));
+      if (curSeg > prevSeg) {
+        const node = LADDER.paths[i][curSeg];
+        if (node && (node.type==='rung-left'||node.type==='rung-right')) sndTurn();
+        else sndTick();
+      }
+
+      if (ANIM.progress[i] >= 1.0) {
+        // This player reached bottom
+        onPlayerDone(i);
+        if (i+1 < n) {
+          ANIM.playerIdx = i+1;
+          allDone = false;
+        } else {
+          allDone = true;
+        }
+      } else { allDone = false; }
+    }
+  } else {
+    // All simultaneous
+    allDone = true;
+    for (let i=0;i<n;i++) {
+      if (ANIM.progress[i] < 1.0) {
+        const prev = ANIM.progress[i];
+        ANIM.progress[i] = Math.min(prev + getSpeed(prev)*dt, 1.0);
+        const prevSeg = Math.floor(prev*(LADDER.paths[i].length-1));
+        const curSeg  = Math.floor(ANIM.progress[i]*(LADDER.paths[i].length-1));
+        if (curSeg > prevSeg) {
+          const node = LADDER.paths[i][curSeg];
+          if (node&&(node.type==='rung-left'||node.type==='rung-right')) sndTurn();
+          else if (i===0) sndTick();
+        }
+        if (ANIM.progress[i] >= 1.0) onPlayerDone(i);
+        else allDone = false;
+      }
+    }
+  }
+
+  drawFrame();
+
+  if (allDone && ANIM.running) {
+    ANIM.running = false;
+    ANIM.done = true;
+    setTimeout(showResults, 800);
+  } else {
+    _raf = requestAnimationFrame(animLoop);
+  }
+}
+
+function onPlayerDone(i) {
+  if (ANIM.revealed[i]) return;
+  ANIM.revealed[i] = true;
+  const bottomCol = LADDER.paths[i][LADDER.paths[i].length-1].col;
+  const result = LADDER.playerResults[i];
+  const win = isWinResult(result);
+  const x = colX(bottomCol), y = G.botY + 22;
+
+  if (win) {
+    sndWin();
+    spawnWinParticles(x, y);
+    spawnRipple(x, y, '#fbbf24');
+    spawnRipple(x, y-20, PLAYER_COLORS[i]);
+  } else {
+    sndLose();
+    spawnLoseParticles(x, y);
+    // shake canvas
+    canvas.classList.add('shake');
+    setTimeout(()=>canvas.classList.remove('shake'),420);
+  }
+}
+
+/* ════════════════════════════════════════
+   RESULTS PANEL
+════════════════════════════════════════ */
+function showResults() {
+  const overlay = document.getElementById('result-overlay');
+  const cards   = document.getElementById('result-cards');
+  cards.innerHTML = '';
+
+  STATE.players.forEach((name, i) => {
+    const result = LADDER.playerResults[i];
+    const win = isWinResult(result);
+    const card = document.createElement('div');
+    card.className = `result-card ${win?'win':'lose'}`;
+    card.innerHTML = `
+      <div class="rc-name">${name}</div>
+      <div class="rc-arrow">↓</div>
+      <div class="rc-result">${result}</div>
+      ${win ? '<div class="rc-win-badge">🏆 당첨</div>' : ''}
+    `;
+    cards.appendChild(card);
+    setTimeout(()=>card.classList.add('visible'), 100+i*120);
+  });
+
+  overlay.classList.add('show');
+  document.getElementById('go-btn').style.display = '';
+  document.getElementById('go-btn').textContent = '↺ 다시하기';
+  document.getElementById('go-btn').onclick = replayAnim;
+}
+
+function replayAnim() {
+  document.getElementById('result-overlay').classList.remove('show');
+  ANIM.running = false;
+  ANIM.done = false;
+  ANIM.progress = new Array(LADDER.n).fill(0);
+  ANIM.revealed = new Array(LADDER.n).fill(false);
+  ANIM.playerIdx = 0;
+  particles = []; ripples = [];
+  document.getElementById('go-btn').style.display = '';
+  document.getElementById('go-btn').textContent = '▶ 시작';
+  document.getElementById('go-btn').onclick = startAnimation;
+  cancelAnimationFrame(_raf);
+  drawFrame();
+}
+
+function goSetup() {
+  cancelAnimationFrame(_raf);
+  document.getElementById('result-overlay').classList.remove('show');
+  document.getElementById('game').classList.add('hidden');
+  document.getElementById('setup').classList.remove('hidden');
+  document.getElementById('go-btn').onclick = startAnimation;
+  renderPlayers(); renderResults();
+}
+
+/* ════════════════════════════════════════
+   RESIZE
+════════════════════════════════════════ */
+window.addEventListener('resize', () => {
+  if (!document.getElementById('game').classList.contains('hidden')) {
+    setupCanvas();
+    drawFrame();
+  }
+});
+
+/* ════════════════════════════════════════
+   BOOT
+════════════════════════════════════════ */
+initSetup();
+</script>
+</body>
+</html>
